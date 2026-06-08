@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة المراجعة التفاعلية الشاملة - امتحان علم البيانات</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Sand & Slate & Teal (Minimalistic and supportive) -->
+    <!-- Application Structure Plan: 
+         We design an immersive Exam-Prep Dashboard. A sticky navigation pane on the left lists all 8 critical chapters (including Feature Engineering & Scikit-learn).
+         The main viewport is divided into structural tabs:
+         1. "الشرح وأمثلة الكود" (Detailed Explanations & Slides summary)
+         2. "المختبر التفاعلي" (An interactive visual emulator built for each chapter to visually demonstrate the hardest concepts, e.g., NumPy View vs Copy, Pandas dropna axis effects, Matrix formulas)
+         3. "بنك الأسئلة المتوقعة" (Targeted Exam prep tips & "What to focus on")
+         4. "اختبر نفسك" (An interactive practice quiz with instant feedback to build confidence before tomorrow's exam)
+         This workflow is optimized to promote active learning and quick recall under exam pressure.
+    -->
+    <!-- Visualization & Content Choices:
+         - Data Visualizations: Utilizing Chart.js for Chapter 3 (Live customization plot) and Chapter 9 (Model evaluation comparisons).
+         - Interactive DOM-based visualizers:
+           - Ch-1: Immutable Tuple modification simulation throwing realistic custom Python traceback errors.
+           - Ch-2: Visual trace of try-except-else-finally logic paths.
+           - Ch-4: Visually connected cells displaying original vs sliced array changes (View vs Copy).
+           - Ch-5: Live Pandas DataFrame manipulation showing interactive table row/column deletion on dropna() execution.
+           - Scikit-learn: Confusion matrix dynamic calculator showing live precision/recall calculations using standard LaTeX formatting representation.
+           - Feature Engineering: Order sorting pipeline simulator to emphasize Data Leakage prevention.
+         - Confirming NO SVG or Mermaid.JS used. All graphics are constructed using native HTML elements, styled canvas, and standard CSS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #fcfbf9;
+            color: #2d2a26;
+        }
+        .code-font {
+            font-family: 'Fira Code', 'Courier New', Courier, monospace;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 350px;
+        }
+        .nav-active {
+            background-color: #0d9488;
+            color: #ffffff;
+            box-shadow: 0 4px 6px -1px rgba(13, 148, 136, 0.2);
+        }
+        .tab-active {
+            border-bottom: 3px solid #0d9488;
+            color: #0d9488;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Status Header -->
+    <header class="bg-teal-950 text-white py-6 px-4 md:px-8 border-b border-teal-800 shadow-sm">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <span class="bg-amber-500 text-teal-950 font-bold px-3 py-1 rounded-full text-xs uppercase tracking-wider">جاهز لليلة الامتحان 🚀</span>
+                <h1 class="text-3xl font-extrabold mt-1">المنصة الشاملة والمختبر التفاعلي لمراجعة علم البيانات</h1>
+                <p class="text-teal-200 text-sm mt-1">تغطية ذكية شاملة للفصول الدراسية، محاكيات تفاعلية، ومجموعة اختبارات ذاتية لضمان تفوقك غداً.</p>
+            </div>
+            <div class="flex items-center gap-3 bg-teal-900 p-3 rounded-lg border border-teal-700">
+                <span class="text-2xl">⏳</span>
+                <div class="text-right">
+                    <p class="text-xs text-teal-300">الامتحان غداً!</p>
+                    <p class="text-sm font-bold text-amber-400">راجع بذكاء واختبر معلوماتك حياً</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="max-w-7xl mx-auto w-full flex-grow flex flex-col lg:flex-row py-6 px-4 md:px-8 gap-6">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="w-full lg:w-1/4 flex flex-col gap-3">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-stone-200 sticky top-6">
+                <h3 class="text-stone-500 font-bold text-xs uppercase tracking-wider mb-3">حدد الفصل الدراسي للمراجعة</h3>
+                <nav id="chapters-nav" class="flex flex-col gap-2">
+                    <!-- Navigation dynamically populated by JS -->
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="w-full lg:w-3/4 flex flex-col gap-6">
+            
+            <!-- Section Title and Introductory Context -->
+            <section class="bg-white p-6 rounded-xl shadow-sm border border-stone-200">
+                <div class="flex items-center justify-between border-b pb-4 mb-4">
+                    <div>
+                        <span id="current-ch-badge" class="bg-teal-100 text-teal-800 text-xs font-bold px-2.5 py-1 rounded-full"></span>
+                        <h2 id="current-ch-title" class="text-2xl font-bold text-teal-950 mt-1"></h2>
+                    </div>
+                    <span id="current-ch-icon" class="text-4xl"></span>
+                </div>
+                <p id="current-ch-intro" class="text-stone-600 text-base leading-relaxed"></p>
+            </section>
+
+            <!-- Mode Tabs (Explanation vs Interactive Lab vs Exam Prep vs Practice Quiz) -->
+            <div class="bg-white border-b border-stone-200 rounded-t-xl flex overflow-x-auto">
+                <button onclick="switchTab('explain')" id="tab-explain" class="flex-1 min-w-[120px] py-4 text-center font-semibold text-stone-600 border-b-2 border-transparent hover:text-teal-600 transition-all">📖 الشرح والملخص</button>
+                <button onclick="switchTab('lab')" id="tab-lab" class="flex-1 min-w-[120px] py-4 text-center font-semibold text-stone-600 border-b-2 border-transparent hover:text-teal-600 transition-all flex items-center justify-center gap-1">🔬 المختبر التفاعلي <span class="bg-red-500 text-white text-[10px] px-1.5 py-0.5 rounded-full animate-pulse">هام</span></button>
+                <button onclick="switchTab('prep')" id="tab-prep" class="flex-1 min-w-[120px] py-4 text-center font-semibold text-stone-600 border-b-2 border-transparent hover:text-teal-600 transition-all">🎯 على شو أركز بالامتحان</button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="flex-1 min-w-[120px] py-4 text-center font-semibold text-stone-600 border-b-2 border-transparent hover:text-teal-600 transition-all">📝 اختبر نفسك</button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="bg-white p-6 rounded-b-xl shadow-sm border-x border-b border-stone-200 min-h-[450px]">
+                
+                <!-- 1. Explanation Tab -->
+                <div id="panel-explain" class="tab-panel flex flex-col gap-6">
+                    <div>
+                        <h4 class="text-lg font-bold text-teal-950 mb-3 flex items-center gap-2">
+                            <span class="p-1 bg-teal-50 rounded text-teal-700">💡</span>
+                            الشرح التفصيلي والمفاهيم الأساسية:
+                        </h4>
+                        <div id="explain-content" class="text-stone-700 leading-relaxed space-y-4">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                    
+                    <div id="code-section" class="hidden">
+                        <h4 class="text-lg font-bold text-teal-950 mb-3 flex items-center gap-2">
+                            <span class="p-1 bg-stone-100 rounded text-stone-700">💻</span>
+                            أمثلة كود برمجية جاهزة للمذاكرة:
+                        </h4>
+                        <div class="relative">
+                            <pre class="code-font text-sm bg-stone-900 text-stone-100 p-5 rounded-lg overflow-x-auto leading-relaxed text-left" style="direction: ltr;"><code id="explain-code"></code></pre>
+                            <button onclick="copyCode()" class="absolute top-3 right-3 bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white px-3 py-1.5 rounded text-xs border border-stone-700 transition-all">نسخ الكود</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h4 class="text-lg font-bold text-teal-950 mb-3 flex items-center gap-2">
+                            <span class="p-1 bg-teal-50 rounded text-teal-700">📝</span>
+                            ملخص المراجعة السريعة:
+                        </h4>
+                        <ul id="explain-summary" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <!-- Populated dynamically -->
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- 2. Interactive Lab Tab -->
+                <div id="panel-lab" class="tab-panel hidden flex flex-col gap-6">
+                    <div class="bg-teal-50 border border-teal-200 rounded-lg p-4">
+                        <p class="text-sm text-teal-950 leading-relaxed">
+                            <strong>مرحباً بك في المختبر التفاعلي الفوري!</strong> تم تطوير أدوات المحاكاة التالية لتبسيط وفهم الأفكار المعقدة التي تتكرر بالامتحانات. تفاعل مع المدخلات وشاهد النتائج مباشرة.
+                        </p>
+                    </div>
+
+                    <!-- Dynamic Lab Container loaded based on current chapter -->
+                    <div id="lab-workspace" class="bg-stone-50 border border-stone-200 rounded-lg p-5 min-h-[300px]">
+                        <!-- Populated dynamically by JS -->
+                    </div>
+                </div>
+
+                <!-- 3. Exam Prep / Focus Tab -->
+                <div id="panel-prep" class="tab-panel hidden flex flex-col gap-6">
+                    <div class="bg-amber-50 border border-amber-200 rounded-lg p-4 flex gap-3 items-start">
+                        <span class="text-2xl">⚠️</span>
+                        <div>
+                            <h4 class="font-bold text-amber-900">أين تكمن الصعوبة في هذا الفصل؟</h4>
+                            <p class="text-sm text-amber-800 mt-1">تعتمد معظم أسئلة الامتحانات على كشف مدى انتباهك للثغرات البرمجية والخدع الصغيرة (مثل نوع البيانات، تعديل المرجع، وتسريب البيانات). ركز جيداً على النقاط التالية:</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <h4 class="text-lg font-bold text-teal-950">قائمة النقاط الحرجة للتركيز والمذاكرة:</h4>
+                        <div id="prep-points" class="grid grid-cols-1 gap-4">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Practice Quiz Tab -->
+                <div id="panel-quiz" class="tab-panel hidden flex flex-col gap-6">
+                    <div class="bg-stone-50 border border-stone-200 rounded-lg p-4 flex justify-between items-center">
+                        <div>
+                            <h4 class="font-bold text-stone-800">اختبر معلوماتك فوراً!</h4>
+                            <p class="text-xs text-stone-500 mt-0.5">أسئلة محاكاة حقيقية لأسئلة الامتحان مع مراجعة دقيقة لإجابتك.</p>
+                        </div>
+                        <span id="quiz-progress-badge" class="bg-teal-700 text-white px-3 py-1 rounded-full text-xs font-bold"></span>
+                    </div>
+
+                    <div id="quiz-body" class="space-y-6">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Interactive Footer -->
+    <footer class="bg-stone-900 text-stone-400 py-8 px-4 md:px-8 border-t border-stone-800 mt-12">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
+            <div class="text-right">
+                <p class="font-bold text-stone-200">الدليل التفاعلي لمراجعة ليلة الامتحان في علم البيانات</p>
+                <p class="text-xs text-stone-500 mt-1">مطوّر ليتوافق مع جميع الهواتف الذكية والأجهزة اللوحية والمكتبية.</p>
+            </div>
+            <div class="flex gap-4">
+                <span class="text-teal-500 font-bold">بايثون 🐍</span>
+                <span class="text-teal-500 font-bold">NumPy 🧮</span>
+                <span class="text-teal-500 font-bold">Pandas 🐼</span>
+                <span class="text-teal-500 font-bold">Scikit-learn 🤖</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Core App JS -->
+    <script>
+        // Data containing all course materials, simplified, structured, and focused.
+        const courseData = [
+            {
+                id: "ch0",
+                badge: "الفصل 0",
+                title: "مراجعة أساسيات لغة بايثون",
+                icon: "🐍",
+                intro: "هذا الفصل يغطي القواعد الأساسية للغة بايثون والتي تبنى عليها كافة أدوات معالجة البيانات. يركز على بنية الجمل الشرطية والحلقات البرمجية والدوال وكتابة الكود وتتبعه.",
+                explain: `
+                    <p class="mb-3">تتميز لغة بايثون بأنها <strong>ذات كتابة ديناميكية (Dynamic Typing)</strong>، مما يعني عدم الحاجة لتحديد نوع البيانات مسبقاً للمتغير. تقوم بايثون بتفسير النوع تلقائياً بناءً على القيمة المسندة.</p>
+                    <p class="mb-3"><strong>التحكم بالتدفق واتخاذ القرار:</strong> تُستخدم جمل الشرط <code>if-elif-else</code> للتحقق من الشروط بالتسلسل. يتم فحص كل شرط بالترتيب، وعند تحقق الشرط الأول يتم تنفيذ كتلته البرمجية وتخطي الباقي.</p>
+                    <p class="mb-3"><strong>الحلقات التكرارية (Loops):</strong> لدينا نوعان رئيسيان:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><code>for loop:</code> للتكرار عبر مجموعة أو متسلسلة محددة (مثل قائمة أو نطاق عددي <code>range</code>).</li>
+                        <li><code>while loop:</code> للتكرار طالما هناك شرط معين متحقق (True).</li>
+                    </ul>
+                    <p><strong>الدوال (Functions):</strong> هي كتل برمجية قابلة لإعادة الاستخدام. تُصنف إلى دوال <code>Void</code> لا ترجع أي قيمة، ودوال ترجع قيمة باستخدام <code>return</code> لتخزين النتيجة واستدعائها.</p>
+                `,
+                code: `# 1. المتغيرات والديناميكية\nx = 10                  # Integer\nname = "John"           # String\npi = 3.14               # Float\n\n# 2. الجمل الشرطية المتعددة\nscore = 85\nif score >= 90:\n    print("Grade A")\nelif score >= 80:\n    print("Grade B")    # سيتم تنفيذ هذا السطر\nelse:\n    print("Grade C")\n\n# 3. الحلقات التكرارية\nfor i in range(3):      # يكرر من 0 إلى 2\n    print("Iteration:", i)\n\n# 4. دالة ترجع قيمة\ndef calculate_sum(a, b):\n    return a + b\n\nresult = calculate_sum(10, 20)  # result ستكون 30`,
+                summary: [
+                    "<strong>نوع المتغير:</strong> يُحدد تلقائياً في بايثون عند إسناد القيمة.",
+                    "<strong>جمل الشرط:</strong> تُقيّم الشروط من الأعلى للأسفل وبشكل تسلسلي.",
+                    "<strong>range(n):</strong> تولد أرقاماً تبدأ من 0 وتنتهي عند n-1.",
+                    "<strong>الدوال:</strong> تزيد من إمكانية قراءة الكود وإعادة استخدامه."
+                ],
+                prep: [
+                    {
+                        title: "خطأ الإزاحة (IndentationError)",
+                        desc: "بايثون لا تستخدم الأقواس {} للكتل البرمجية بل تعتمد كلياً على الفراغات المتساوية. أي تفاوت بالفراغات سيؤدي لخطأ فوري وتوقف الكود."
+                    },
+                    {
+                        title: "الحلقات اللانهائية (Infinite Loops) في While",
+                        desc: "دائماً تأكد من وجود كود يقوم بتعديل شرط تكرار حلقة <code>while</code> (مثل زيادة العداد <code>x += 1</code>)، وإلا سيستمر اللوب للأبد ويتحطم البرنامج."
+                    },
+                    {
+                        title: "الفرق بين دالة return ودالة void",
+                        desc: "الدالة التي لا تحتوي على كلمة <code>return</code> ترجع دائماً قيمة غير معرفة <code>None</code> تلقائياً عند محاولة إسناد نتيجتها لمتغير."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "ما هي مخرجات الكود التالي؟\n\ndef my_func(x, y):\n    print(x + y)\n\nresult = my_func(5, 5)\nprint(result)",
+                        options: ["10 وتحتها None", "10 وتحتها 10", "None وتحتها 10", "Error"],
+                        answer: 0,
+                        explain: "الدالة my_func تطبع الناتج داخلها فقط ولكنها لا تحتوي على عبارة return، لذا عند إسناد قيمتها للمتغير result ستكون قيمته None."
+                    },
+                    {
+                        q: "ما هي مخرجات التكرار التالي؟\n\nfor i in range(2, 6, 2):\n    print(i, end=' ')",
+                        options: ["2 4 6", "2 4", "2 3 4 5", "4 6"],
+                        answer: 1,
+                        explain: "دالة range(2, 6, 2) تبدأ من القيمة 2 وتتقدم بخطوة مقدارها 2 حتى تصل إلى قيمة أقل من النهاية (6)، وبالتالي تطبع 2 ثم 4 فقط."
+                    }
+                ],
+                labType: "python_basics"
+            },
+            {
+                id: "ch1",
+                badge: "الفصل 1",
+                title: "هياكل البيانات الأساسية",
+                icon: "🗂️",
+                intro: "يغطي هذا الفصل هياكل البيانات المتسلسلة الأساسية في بايثون (القوائم Lists، الصفوف Tuples، القواميس Dictionaries، والمجموعات Sets) وكيفية التعامل مع كل منها وخصائصها الفريدة.",
+                explain: `
+                    <p class="mb-3">تُصنف هياكل البيانات في بايثون بناءً على قابليتها للتعديل (Mutability) والترتيب:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><strong>القائمة (List):</strong> تسلسل مرتب <code>قابل للتعديل (Mutable)</code>. تدعم الفهرسة والتعديل المباشر وإضافة عناصر جديدة.</li>
+                        <li><strong>الصف (Tuple):</strong> تسلسل مرتب <code>غير قابل للتعديل (Immutable)</code>. بمجرد إنشائه، لا يمكن إضافة أو إزالة أو تعديل أي عنصر فيه. يتميز بالسرعة والأمان.</li>
+                        <li><strong>القاموس (Dictionary):</strong> مجموعة غير مرتبة تخزن البيانات كزوج من <code>المفتاح والقيمة (Key-Value)</code>. يجب أن تكون المفاتيح فريدة وغير قابلة للتعديل.</li>
+                        <li><strong>المجموعة (Set):</strong> تجمع غير مرتب لعناصر <code>فريدة فقط</code> (تمنع التكرار تلقائياً). تدعم العمليات الرياضية مثل الاتحاد والتقاطع.</li>
+                    </ul>
+                `,
+                code: `# 1. القوائم وتعديلها والتقطيع\nlst = [10, 20, 30, 40]\nlst[0] = 99             # تعديل مسموح\nprint(lst[1:3])         # تقطيع: [20, 30]\n\n# 2. الصفوف (Tuple) غير قابلة للتعديل\ntup = (1, 2, 3)\n# tup[0] = 99           # خطأ! TypeError\n\n# 3. القواميس والبحث الآمن\nstudent = {"name": "Esraa", "age": 19}\nprint(student.get("GPA", "غير موجود"))  # استخدام get لتفادي الأخطاء\n\n# 4. المجموعات وحذف التكرار\nmy_set = set([1, 2, 2, 3, 3])\nprint(my_set)           # يطبع {1, 2, 3} فقط`,
+                summary: [
+                    "<strong>Mutable:</strong> الهياكل القابلة للتعديل مثل Lists و Dictionaries.",
+                    "<strong>Immutable:</strong> الهياكل غير القابلة للتعديل مثل Tuples.",
+                    "<strong>get():</strong> طريقة آمنة للبحث في القواميس وتجنب KeyError.",
+                    "<strong>العمليات على Sets:</strong> الاتحاد (|)، التقاطع (&)، الفرق (-)."
+                ],
+                prep: [
+                    {
+                        title: "محاولة تعديل Tuple",
+                        desc: "دائماً ما يأتي سؤال في الامتحان يحاول فيه الكود تعديل قيمة داخل <code>Tuple</code> (مثل <code>tup[0] = 5</code>). الإجابة الصحيحة هي حدوث خطأ <code>TypeError</code>."
+                    },
+                    {
+                        title: "نسخ القوائم (Copying Lists)",
+                        desc: "كتابة <code>list2 = list1</code> لا ينسخ البيانات بل ينشئ مرجعاً يشير لنفس القائمة بالذاكرة. لعمل نسخة حقيقية نستخدم التقطيع الكامل <code>list2 = list1[:]</code> أو دالة النسخ <code>list1.copy()</code>."
+                    },
+                    {
+                        title: "مفاتيح القاموس (Dictionary Keys)",
+                        desc: "يجب أن تكون مفاتيح القاموس من أنواع بيانات غير قابلة للتعديل (Immutable). لذلك، لا يمكن استخدام قائمة <code>List</code> كمفتاح لقاموس."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "إذا كانت لدينا القائمة التالية:\nlst = [1, 2, 3]\nlst2 = lst\nlst2[0] = 99\nما هي قيمة lst؟",
+                        options: ["[99, 2, 3]", "[1, 2, 3]", "Error", "None"],
+                        answer: 0,
+                        explain: "بما أننا استخدمنا الإسناد المباشر (=)، فإن المتغيرين يشيران لنفس القائمة بالذاكرة. تعديل أحدهما يعدل الآخر تلقائياً."
+                    },
+                    {
+                        q: "ما هي مخرجات العملية التالية على المجموعات؟\nset1 = {1, 2, 3}\nset2 = {3, 4, 5}\nprint(set1 ^ set2)",
+                        options: ["{1, 2, 4, 5}", "{3}", "{1, 2, 3, 4, 5}", "Error"],
+                        answer: 0,
+                        explain: "المعامل ^ يمثل Symmetric Difference (الفرق المتماثل)، وهو يرجع العناصر الموجودة في إحدى المجموعتين ولكن ليس في كلتيهما معاً (أي يحذف العناصر المشتركة)."
+                    }
+                ],
+                labType: "data_structures"
+            },
+            {
+                id: "ch2",
+                badge: "الفصل 2",
+                title: "الملفات والاستثناءات (Files & Exceptions)",
+                icon: "💾",
+                intro: "يتناول هذا الفصل كيفية التعامل مع الملفات الخارجية لقراءة وكتابة البيانات بشكل دائم، بالإضافة للتعامل مع الأخطاء غير المتوقعة لضمان استمرارية البرنامج وعدم انهياره.",
+                explain: `
+                    <p class="mb-3"><strong>التعامل مع الملفات (File I/O):</strong> تتم العملية بثلاث خطوات: الفتح، المعالجة، ثم الإغلاق. يتم الفتح باستخدام أوضاع محددة:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><code>'r' (Read):</code> للقراءة فقط (الوضع الافتراضي). يحدث خطأ إذا كان الملف غير موجود.</li>
+                        <li><code>'w' (Write):</code> للكتابة. يقوم بإنشاء ملف جديد، أو <strong>مسح محتويات الملف القديم بالكامل</strong> والكتابة فوقه.</li>
+                        <li><code>'a' (Append):</code> للإلحاق. يكتب البيانات الجديدة في نهاية الملف دون مسح القديم.</li>
+                    </ul>
+                    <p class="mb-3"><strong>دوال القراءة:</strong> <code>read()</code> لقرأءة الملف كاملاً كنص واحد، <code>readline()</code> لقرأءة سطر واحد فقط، و <code>readlines()</code> لقرأءة الأسطر كقائمة.</p>
+                    <p><strong>معالجة الأخطاء (Exceptions):</strong> نستخدم كتلة <code>try-except</code> لالتقاط الأخطاء التشغيلية (مثل محاولة فتح ملف مفقود). يمكن تمديدها بـ <code>else</code> التي تعمل فقط إذا نجح الكود بدون أخطاء، و <code>finally</code> التي تعمل دائماً وفي كل الأحوال.</p>
+                `,
+                code: `# 1. قراءة سطر بسطر مع تنظيف الفراغات\ntry:\n    file = open("grades.txt", "r")\n    for line in file:\n        grade = int(line.strip()) # strip لإزالة الرمز \\n\n        print("Grade:", grade)\nexcept FileNotFoundError:\n    print("خطأ: لم يتم العثور على الملف!")\nexcept ValueError:\n    print("خطأ: الملف يحتوي على بيانات غير رقمية!")\nelse:\n    print("تمت القراءة بنجاح!")\nfinally:\n    print("تنفيذ كود التنظيف وإغلاق الاتصالات دائمًا")`,
+                summary: [
+                    "<strong>'w' مقابل 'a':</strong> وضع w يمسح البيانات السابقة، بينما وضع a يضيف في النهاية.",
+                    "<strong>strip():</strong> دالة هامة جداً لمسح الفراغات والمسافات ورمز السطر الجديد \\n.",
+                    "<strong>finally:</strong> كتلة برمجية تضمن العمل دائماً لإغلاق الملفات وتجهيز البيئة."
+                ],
+                prep: [
+                    {
+                        title: "نسيان إغلاق الملف",
+                        desc: "عدم كتابة <code>file.close()</code> قد يؤدي لضياع البيانات أو قفل الملف في الذاكرة. تأكد من إغلاقه دائماً أو استخدام كتلة <code>with</code>."
+                    },
+                    {
+                        title: "سلسلة تنفيذ الاستثناءات",
+                        desc: "احفظ ترتيب التشغيل: يتم تشغيل <code>try</code> أولاً. إذا حدث خطأ، نذهب إلى <code>except</code> المناسبة. إذا لم يحدث، نذهب لـ <code>else</code>. وفي الحالتين، يتم تنفيذ <code>finally</code> في النهاية."
+                    },
+                    {
+                        title: "أخطاء الفتح بالقراءة",
+                        desc: "فتح ملف بوضع <code>'r'</code> وهو غير موجود في نفس المجلد يسبب فوراً خطأ من نوع <code>FileNotFoundError</code>."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "إذا قمنا بفتح ملف نصي يحتوي على 5 أسطر باستخدام وضع 'w' وكتبنا فيه سطرين ثم أغلقناه، كم سطر سيتواجد بالملف؟",
+                        options: ["سطرين فقط", "7 أسطر", "5 أسطر", "سيحدث خطأ ولا يكتب شيئاً"],
+                        answer: 0,
+                        explain: "الوضع 'w' يقوم بمسح وتصفير محتويات الملف القديم فور فتحه، وبالتالي تضيع الـ 5 أسطر القديمة ويبقى فقط السطران الجديدان اللذان تمت كتابتهما."
+                    },
+                    {
+                        q: "متى يتم تنفيذ الكتلة البرمجية المكتوبة داخل قسم else في جملة try-except؟",
+                        options: ["فقط في حال لم يحدث أي استثناء (خطأ) داخل try", "فقط في حال حدث استثناء وتمت معالجته", "تعمل دائماً مثل finally", "لا توجد كتلة تسمى else مع try-except"],
+                        answer: 0,
+                        explain: "كتلة else الملحقة بـ try-except تعمل بشكل حصري في حال اكتمال تشغيل كتلة try بنجاح تام دون التسبب في حدوث أي أخطاء أو استثناءات."
+                    }
+                ],
+                labType: "files_exceptions"
+            },
+            {
+                id: "ch3",
+                badge: "الفصل 3",
+                title: "مكتبة Matplotlib للرسم البياني",
+                icon: "📊",
+                intro: "مكتبة Matplotlib هي المكتبة القياسية لتمثيل وتحليل البيانات رسومياً في بايثون. يركز هذا الفصل على كيفية بناء الرسوم البيانية وتخصيص تفاصيلها والرسوم الفرعية.",
+                explain: `
+                    <p class="mb-3">تمكننا مكتبة Matplotlib من إنشاء رسوم وتصاميم توضيحية ممتازة للبيانات. يتم استيرادها عادة بالاسم المستعار <code>plt</code>:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><strong>المخطط الخطي:</strong> <code>plt.plot(x, y)</code> لمراقبة التغيرات والاتجاهات مع الوقت.</li>
+                        <li><strong>مخطط التشتت:</strong> <code>plt.scatter(x, y)</code> لإيجاد العلاقات والارتباطات بين متغيرين عدديين.</li>
+                        <li><strong>الأعمدة البيانية:</strong> <code>plt.bar(x, y)</code> للمقارنة السريعة بين الفئات المختلفة.</li>
+                        <li><strong>الهيستوغرام:</strong> <code>plt.hist(data)</code> لفهم توزيع البيانات وتكرارها.</li>
+                        <li><strong>المخطط الدائري:</strong> <code>plt.pie(sizes)</code> لتمثيل النسب المئوية.</li>
+                    </ul>
+                    <p><strong>تخصيص المخططات:</strong> يمكن تعديل نوع الخط <code>linestyle</code> ولونه <code>color</code> وشكل النقطة <code>marker</code>، وإضافة شبكة <code>grid(True)</code> ومفتاح التوضيح <code>legend()</code>.</p>
+                `,
+                code: `# 1. رسم وتخصيص مخطط خطي\nimport matplotlib.pyplot as plt\n\nx = [1, 2, 3, 4]\ny = [10, 20, 25, 30]\n\nplt.plot(x, y, color='red', linestyle='--', marker='o', label='Growth')\nplt.title('Performance Analysis')\nplt.xlabel('Timeline')\nplt.ylabel('Score')\nplt.grid(True)\nplt.legend()             # تظهر مفتاح المخطط بناءً على الـ label\nplt.show()               # ضرورية لعرض الرسم على الشاشة`,
+                summary: [
+                    "<strong>legend():</strong> يتطلب تحديد المعامل <code>label</code> داخل دالة الرسم ليظهر بشكل صحيح.",
+                    "<strong>Subplots:</strong> دالة <code>subplot(rows, cols, index)</code> لتقسيم الشاشة لعدة رسوم.",
+                    "<strong>show():</strong> هي الدالة المسؤولة عن إظهار وتصيير الرسم البياني للمستخدم."
+                ],
+                prep: [
+                    {
+                        title: "صيغة التخصيص المختصرة",
+                        desc: "قد يأتيك رمز تخصيص مختصر مثل <code>'g--*'</code> في دالة الرسم. هذا يعني: اللون أخضر (g)، نوع الخط متقطع (-- )، وشكل علامة البيانات نجمة (*)."
+                    },
+                    {
+                        title: "ترتيب ومعاملات subplot",
+                        desc: "التقسيم <code>plt.subplot(2, 1, 2)</code> يعني: قسّم مساحة الرسم إلى صفين وعمود واحد، واجعل الرسم الحالي في الموضع الثاني (السفلي)."
+                    },
+                    {
+                        title: "الفرق بين plot و scatter",
+                        desc: "دالة <code>plot</code> ترسم نقاط البيانات وتصل بينها بخطوط مستقيمة، بينما دالة <code>scatter</code> ترسم النقاط مبعثرة ومنفصلة تماماً دون أي خطوط واصلة."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "أي من الدوال التالية تُستخدم لعرض مفتاح الرسم (الأسطورة التوضيحية) الذي يبين مسميات الخطوط والرسوم الملونة؟",
+                        options: ["plt.legend()", "plt.show()", "plt.title()", "plt.grid()"],
+                        answer: 0,
+                        explain: "الدالة plt.legend() هي المسؤولة عن إظهار مربع التوضيح الخاص بالمنحنيات الملونة بناءً على الاسم المكتوب في المعامل label داخل دالة الرسم."
+                    },
+                    {
+                        q: "إذا كتبنا الكود التالي: plt.subplot(3, 2, 5)، فما هي البنية المقسمة للرسم البياني؟",
+                        options: ["3 صفوف، عمودين، ونحن نرسم في الموضع الخامس", "3 أعمدة، صفين، ونحن نرسم في الموضع الخامس", "5 صفوف، عمودين، ونحن نرسم في الموضع الثالث", "رسم بياني واحد فقط"],
+                        answer: 0,
+                        explain: "المعامل الأول يمثل عدد الصفوف (3)، والمعامل الثاني يمثل عدد الأعمدة (2)، والمعامل الثالث يمثل مؤشر الرسم الحالي الذي نعمل عليه وهو (5)."
+                    }
+                ],
+                labType: "matplotlib_customizer"
+            },
+            {
+                id: "ch4",
+                badge: "الفصل 4",
+                title: "مكتبة NumPy للحوسبة العددية",
+                icon: "🧮",
+                intro: "NumPy هي المكتبة الأساسية للعمليات الرياضية السريعة والتعامل مع المصفوفات الضخمة بكفاءة عالية جداً. تعتبر حجر الأساس لباقي مكتبات علم البيانات وتعلم الآلة.",
+                explain: `
+                    <p class="mb-3">تعتمد NumPy على كائن المصفوفة متعددة الأبعاد <strong>ndarray</strong>. تتميز هذه المصفوفات بأنها <code>متجانسة (Homogeneous)</code>؛ أي أن جميع عناصرها يجب أن تكون من نفس نوع البيانات (عكس قوائم بايثون).</p>
+                    <p class="mb-3"><strong>السرعة والكفاءة:</strong> مصفوفات NumPy أسرع بـ 10 إلى 100 مرة من قوائم بايثون العادية وتستهلك ذاكرة أقل بكثير لأنها تخزن في كتل ذاكرة متصلة. كما تدعم عمليات الـ <strong>Vectorization</strong> (إجراء العمليات الحسابية على المصفوفة كاملة دفعة واحدة دون الحاجة لحلقات تكرار <code>for</code>).</p>
+                    <p><strong>إنشاء المصفوفات:</strong> تدعم دوال سريعة مثل <code>zeros()</code> لإنشاء مصفوفة أصفار، <code>ones()</code> لأحاديات، <code>eye()</code> لمصفوفة الوحدة، و <code>arange()</code> لتوليد متسلسلات رقمية سريعة.</p>
+                `,
+                code: `# 1. مصفوفة وعمليات Vectorization\nimport numpy as np\n\narr = np.array([1, 2, 3, 4])\nprint(arr * 2)          # [2, 4, 6, 8] ضرب فوري لكل العناصر بدون لـوب\n\n# 2. إنشاء مصفوفات جاهزة\nzeros = np.zeros((2, 3)) # مصفوفة أصفار بصفين و3 أعمدة\nprint(zeros)\n\n# 3. الفهرسة في مصفوفة ثنائية الأبعاد 2D\narr2d = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])\nprint(arr2d[1, 2])      # الوصول الفوري للصف الثاني، العمود الثالث: يطبع 6`,
+                summary: [
+                    "<strong>Homogeneous:</strong> مصفوفات NumPy تخزن نوع بيانات موحد ومطابق لكافة العناصر.",
+                    "<strong>Vectorization:</strong> ميزة العمليات الحسابية المتوازية والسريعة دون استخدام حلقات التكرار.",
+                    "<strong>Shape / Ndim / Dtype:</strong> خصائص تصف الأبعاد، عدد الأبعاد، ونوع بيانات العناصر."
+                ],
+                prep: [
+                    {
+                        title: "الشريحة هي View وليست Copy (هام جداً)",
+                        desc: "التقطيع (Slicing) في NumPy يرجع رؤية ومؤشراً <code>View</code> للمصفوفة الأصلية ولا يأخذ نسخة جديدة. أي تعديل في الشريحة <strong>سيعدل المصفوفة الأصلية تلقائياً</strong>. لتجنب ذلك يجب استخدام دالة <code>.copy()</code> صراحة."
+                    },
+                    {
+                        title: "البث (Broadcasting)",
+                        desc: "قدرة NumPy المذهلة على إجراء عمليات رياضية بين مصفوفات ذات أبعاد مختلفة، حيث يتم تمديد وبث قيم المصفوفة الأصغر بشكل تلقائي لتطابق حجم الكبيرة."
+                    },
+                    {
+                        title: "الوصول السريع للأعمدة والصفوف",
+                        desc: "الوصول لعناصر مصفوفة ثنائية الأبعاد يتم بكتابة <code>arr[row, col]</code>. للحصول على العمود الثاني كاملاً نكتب <code>arr[:, 1]</code> وللصف الأول كاملاً <code>arr[0, :]</code>."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "إذا نفذنا الكود التالي:\n\nimport numpy as np\narr = np.array([1, 2, 3, 4, 5])\ns = arr[1:4]\ns[0] = 99\nما هي قيمة arr الأصلية؟",
+                        options: ["[1, 99, 3, 4, 5]", "[1, 2, 3, 4, 5]", "[99, 2, 3, 4, 5]", "Error"],
+                        answer: 0,
+                        explain: "بما أن التقطيع في NumPy يعيد View، فإن التعديل على s[0] (والذي يشير للعنصر الثاني في arr الأصلية) سيعدل القيمة الأصلية لتصبح 99."
+                    },
+                    {
+                        q: "كيف يمكننا الحصول على العمود الثالث بالكامل من مصفوفة NumPy ثنائية الأبعاد تسمى arr2d؟",
+                        options: ["arr2d[:, 2]", "arr2d[2, :]", "arr2d[3]", "arr2d[:, 3]"],
+                        answer: 0,
+                        explain: "الرمز : يمثل تحديد كافة الصفوف، والمعامل 2 يمثل المؤشر للعمود الثالث (بما أن الترقيم يبدأ من 0)، وبالتالي arr2d[:, 2] هي الإجابة الصحيحة."
+                    }
+                ],
+                labType: "numpy_view"
+            },
+            {
+                id: "ch5",
+                badge: "الفصل 5",
+                title: "مكتبة Pandas لتنظيم وتحليل البيانات",
+                icon: "🐼",
+                intro: "المكتبة الأساسية والأشهر لإدارة البيانات المهيكلة والمنظمة. تقدم أدوات قوية لقراءة الجداول ومعالجة القيم المفقودة والفلترة السريعة للبيانات.",
+                explain: `
+                    <p class="mb-3">تبنى مكتبة Pandas على مصفوفات NumPy وتقدم هيكلين رئيسيين للبيانات:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><strong>Series:</strong> مصفوفة أحادية البعد (عمود واحد) تحتوي على فهارس مسماة (Labels).</li>
+                        <li><strong>DataFrame:</strong> جدول بيانات ثنائي الأبعاد (صفوف وأعمدة) يطابق هيكل ملفات Excel وقواعد البيانات.</li>
+                    </ul>
+                    <p class="mb-3"><strong>الوصول للبيانات وتصفيتها:</strong> نستخدم طريقتين رئيسيتين:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><code>loc:</code> للوصول للبيانات باستخدام <strong>المسميات النصية (Labels)</strong> للأسطر والأعمدة.</li>
+                        <li><code>iloc:</code> للوصول للبيانات باستخدام <strong>المواقع والأرقام (Integer Index)</strong> حصرياً.</li>
+                    </ul>
+                    <p><strong>تنظيف البيانات المفقودة (NaN):</strong> تدعم دالة <code>dropna()</code> لحذف الخلايا الفارغة، و <code>fillna()</code> لملئها بقيم افتراضية (مثل متوسط العمود).</p>
+                `,
+                code: `# 1. إنشاء واستكشاف DataFrame\nimport pandas as pd\nimport numpy as np\n\ndata = {\n    'Name': ['Amy', 'Bob', 'Chris'],\n    'Age': [32, np.nan, 28], # قيمة مفقودة NaN\n    'Salary': [50000, 60000, np.nan]\n}\ndf = pd.DataFrame(data)\n\n# 2. التصفية والتنظيف\nprint(df.isnull())       # فحص الخلايا الفارغة\ndf_clean = df.dropna()   # حذف أي صف يحتوي قيمة مفقودة\n\n# 3. استخدام loc و iloc\nprint(df.iloc[0, 0])     # يطبع Amy (السطر الأول، العمود الأول)`,
+                summary: [
+                    "<strong>Series vs DataFrame:</strong> العمود الفردي يمثل Series، بينما الجدول الكامل يمثل DataFrame.",
+                    "<strong>describe():</strong> دالة سحرية ترجع ملخصاً إحصائياً كاملاً للبيانات الرقمية (المتوسط، الانحراف، إلخ).",
+                    "<strong>fillna():</strong> ممتازة لتعويض القيم المفقودة وتجنب خسارة وحذف الأسطر الهامة."
+                ],
+                prep: [
+                    {
+                        title: "الفرق الجوهري بين loc و iloc",
+                        desc: "هذا سؤال امتحان مؤكد! تذكر أن <code>loc</code> تبحث بالأسماء وتكون النهاية فيها مشمولة (Inclusive)، بينما <code>iloc</code> تبحث بالأرقام وتكون النهاية غير مشمولة (Exclusive)."
+                    },
+                    {
+                        title: "أثر معامل axis في حذف الخلايا الفارغة",
+                        desc: "عند استدعاء <code>dropna(axis=0)</code> يتم حذف <strong>الصفوف</strong> التي تحتوي قيم مفقودة (وهذا السلوك الافتراضي)، بينما <code>dropna(axis=1)</code> يحذف <strong>الأعمدة بالكامل</strong> التي تحتوي أي قيمة فارغة."
+                    },
+                    {
+                        title: "معامل الحذف how='all'",
+                        desc: "دالة <code>dropna(how='all')</code> تقوم بحذف الصف فقط وفقط إذا كانت <strong>جميع قيمه مفقودة بلا استثناء</strong>، بينما الافتراضي <code>how='any'</code> يحذف الصف إذا احتوى على قيمة واحدة مفقودة."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "إذا نفذنا الكود التالي:\n\ndf.dropna(axis=1)\n\nما الذي سيحدث لإطار البيانات؟",
+                        options: ["سيتم حذف جميع الأعمدة التي تحتوي على قيمة NaN واحدة على الأقل", "سيتم حذف جميع الصفوف التي تحتوي على قيمة NaN واحدة على الأقل", "سيتم حذف الجدول بأكمله", "سيتم تعويض القيم المفقودة بأصفار"],
+                        answer: 0,
+                        explain: "تحديد المعامل axis=1 يوجه عملية dropna لتعمل على مستوى الأعمدة (Columns) بدلاً من الصفوف، وبالتالي يتم حذف أي عمود يحتوي على قيم مفقودة."
+                    },
+                    {
+                        q: "ما الفرق في التحديد بين df.loc[0:2] و df.iloc[0:2]؟",
+                        options: ["loc تحدد الأسطر المسمية 0 و 1 و 2، بينما iloc تحدد فقط السطرين 0 و 1", "لا يوجد فرق بينهما نهائياً", "iloc تحدد الأسطر 0 و 1 و 2، بينما loc تحدد السطرين 0 و 1", "تتسبب كلا العمليتين بخطأ برمجى"],
+                        answer: 0,
+                        explain: "دالة loc تشمل النهاية في التقطيع (Inclusive) فتأخذ 0 و1 و2، بينما iloc تتبع طريقة بايثون القياسية التي تستثني النهاية (Exclusive) فتأخذ فقط 0 و1."
+                    }
+                ],
+                labType: "pandas_cleaner"
+            },
+            {
+                id: "sklearn",
+                badge: "التعلم الآلي",
+                title: "مكتبة Scikit-learn للتعلم الآلي",
+                icon: "🤖",
+                intro: "المكتبة القياسية لبناء وتدريب نماذج الذكاء الاصطناعي الكلاسيكي في بايثون. تغطي عمليات التصنيف والتراجع وتقييم أداء النموذج بدقة.",
+                explain: `
+                    <p class="mb-3">تقدم مكتبة Scikit-learn هيكلاً برمجياً ممتازاً وموحداً يمر بالخطوات التالية:</p>
+                    <ol class="list-decimal list-inside space-y-2 mb-3 mr-4">
+                        <li><strong>تقسيم البيانات:</strong> نستخدم <code>train_test_split</code> لتقسيم البيانات لـ Train لتدريب النموذج، و Test لاختباره وتقييمه بشكل مستقل.</li>
+                        <li><strong>التدريب:</strong> استدعاء دالة الملائمة <code>.fit(X_train, y_train)</code> ليتعلم النموذج الأنماط.</li>
+                        <li><strong>التنبؤ:</strong> استدعاء دالة التنبؤ <code>.predict(X_test)</code> للحصول على توقعات النموذج.</li>
+                    </ol>
+                    <p class="mb-3"><strong>مقاييس تقييم نموذج التصنيف (Classification Metrics):</strong></p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><code>Accuracy (الدقة):</code> نسبة التوقعات الصحيحة الإجمالية.</li>
+                        <li><code>Precision (التحديد):</code> دقة التوقعات الإيجابية للنموذج.</li>
+                        <li><code>Recall (الاستدعاء):</code> مدى قدرة النموذج على رصد كافة الحالات الإيجابية الحقيقية.</li>
+                    </ul>
+                `,
+                code: `# 1. تدريب وتقييم نموذج تصنيف\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.metrics import accuracy_score, classification_report\n\n# تقسيم البيانات\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n# التدريب والتنبؤ\nmodel = LogisticRegression()\nmodel.fit(X_train, y_train)         # التدريب\npredictions = model.predict(X_test) # التنبؤ\n\n# حساب الدقة\nacc = accuracy_score(y_test, predictions)\nprint("Model Accuracy:", acc)`,
+                summary: [
+                    "<strong>fit():</strong> هي الدالة المسؤولة عن تدريب أي نموذج تعلم آلي.",
+                    "<strong>predict():</strong> الدالة المسؤولة عن إنتاج وتوليد التوقعات الجديدة.",
+                    "<strong>Regression vs Classification:</strong> التراجع يتنبأ بقيمة مستمرة (رقم)، بينما التصنيف يتنبأ بفئة محددة."
+                ],
+                prep: [
+                    {
+                        title: "مصفوفة الارتباك وصيغها الحسابية",
+                        desc: "سؤال كلاسيكي في الامتحان! يجب أن تحفظ صيغ حساب المقاييس يدوياً:<br>Precision = TP / (TP + FP)<br>Recall = TP / (TP + FN)<br>Accuracy = (TP + TN) / (TP + TN + FP + FN)"
+                    },
+                    {
+                        title: "أهمية معامل random_state",
+                        desc: "يضمن معامل <code>random_state</code> الحصول على نفس نتيجة التقسيم العشوائي للبيانات في كل مرة يتم تشغيل الكود فيها، لضمان استقرار التجارب والنتائج."
+                    },
+                    {
+                        title: "مقاييس التراجع (Regression Metrics)",
+                        desc: "النماذج الرقمية مثل التنبؤ بالأسعار لا تقاس بالدقة المئوية بل بمقاييس الأخطاء مثل متوسط مربع الخطأ <code>MSE</code> ومعامل التحديد <code>R²</code>."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "إذا كانت لدينا مصفوفة ارتباك تحتوي على القيم التالية:\nTP = 80, FP = 10, FN = 10, TN = 100\nما هي قيمة دقة التوقعات الإيجابية (Precision)؟",
+                        options: ["88.8% (أي 80/90)", "80%", "90%", "95%"],
+                        answer: 0,
+                        explain: "صيغة Precision هي TP / (TP + FP). بالتعويض: 80 / (80 + 10) = 80 / 90 = 0.888 أي بنسبة 88.8%."
+                    },
+                    {
+                        q: "ما هي الدالة المسؤولة عن جعل نموذج التعلم الآلي يتعلم من بيانات التدريب في مكتبة Scikit-learn؟",
+                        options: ["fit()", "predict()", "score()", "train()"],
+                        answer: 0,
+                        explain: "الدالة الموحدة لتدريب كافة النماذج في Scikit-learn هي fit()، حيث تقوم بملاءمة النموذج مع البيانات وتدريبه عليها."
+                    }
+                ],
+                labType: "sklearn_metrics"
+            },
+            {
+                id: "feature_eng",
+                badge: "هندسة الميزات",
+                title: "هندسة الميزات (Feature Engineering)",
+                icon: "⚙️",
+                intro: "جودة البيانات المدخلة تحدد دقة نموذج الذكاء الاصطناعي. هذا الفصل يغطي العمليات المنظمة لتحويل البيانات الخام وتجهيزها وتقليل أبعادها.",
+                explain: `
+                    <p class="mb-3"><strong>هندسة الميزات:</strong> هي عملية تحويل البيانات الخام لتصبح بصورة يفهمها نموذج التعلم الآلي وتزيد من استقراره ودقته. تشمل العمليات الجوهرية التالية:</p>
+                    <ul class="list-disc list-inside space-y-2 mb-3 mr-4">
+                        <li><strong>ترميز الفئات (Encoding Categorical Variables):</strong>
+                            <ul class="list-disc list-inside mr-6">
+                                <li><code>Label Encoding:</code> يعطي كل فئة رقماً فريداً (أحمر=0، أخضر=1). يناسب الفئات المرتبة.</li>
+                                <li><code>One-Hot Encoding:</code> ينشئ عموداً مستقلاً لكل فئة بقيم ثنائية (0 أو 1). ممتاز للفئات غير المرتبة (مثل الدول).</li>
+                            </ul>
+                        </li>
+                        <li><strong>تحجيم الميزات (Feature Scaling):</strong> مواءمة نطاق الأرقام لمنع الميزات ذات النطاق الضخم من السيطرة على النموذج. نستخدم <code>StandardScaler</code> لتوزيع طبيعي بمتوسط 0 وانحراف 1، أو <code>MinMaxScaler</code> لضغط القيم بين 0 و 1.</li>
+                        <li><strong>تقليل الأبعاد (PCA):</strong> دمج المتغيرات الكثيرة والمكررة في عدد قليل من المكونات الرئيسية المتعامدة لتسريع النمذجة وإزالة الضوضاء.</li>
+                    </ul>
+                `,
+                code: `# 1. ترميز وتوحيد مقياس الميزات\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.decomposition import PCA\n\n# التقييس (Standard Scaling)\nscaler = StandardScaler()\nX_train_scaled = scaler.fit_transform(X_train)\nX_test_scaled = scaler.transform(X_test) # انتبه: transform فقط!\n\n# تقليل الأبعاد باستخدام PCA\npca = PCA(n_components=2)\nX_train_pca = pca.fit_transform(X_train_scaled)`,
+                summary: [
+                    "<strong>StandardScaler:</strong> يحول البيانات لتتبع التوزيع الطبيعي بمتوسط 0 وانحراف معياري 1.",
+                    "<strong>One-Hot Encoding:</strong> يتجنب إيهام النموذج بوجود تفضيل أو ترتيب بين الفئات غير المرتبة.",
+                    "<strong>PCA:</strong> يتطلب دائماً عمل Scaling للبيانات قبله ليعطي نتائج صحيحة ومستقرة."
+                ],
+                prep: [
+                    {
+                        title: "الكارثة الكبرى: تسريب البيانات (Data Leakage)",
+                        desc: "من أشهر أسئلة الامتحانات! لا تقم أبداً بعمل <code>Scaling</code> للبيانات بالكامل قبل التقسيم (Train/Test Split). عمل ذلك يسرب معلومات مجموعة الاختبار إلى مجموعة التدريب، مما يعطيك دقة وهمية جداً تفشل كلياً في الواقع العملي."
+                    },
+                    {
+                        title: "قاعدة fit_transform مقابل transform فقط",
+                        desc: "نطبق <code>fit_transform()</code> على بيانات التدريب فقط لحساب المتوسط والتباين وتطبيق التحويل. أما على بيانات الاختبار نطبق <code>transform()</code> فقط لاستخدام نفس المعايير المحسوبة سابقاً دون إعادة حسابها لمنع التسريب."
+                    },
+                    {
+                        title: "متى نحتاج الـ Scaling بكثرة؟",
+                        desc: "النماذج التي تعتمد على قياس المسافات بين النقاط (مثل <code>KNN</code>، <code>SVM</code>، و <code>K-Means</code>) حساسة جداً واجبارية التحجيم، بينما النماذج الشجرية (مثل <code>Decision Trees</code>) لا تتأثر باختلاف المقاييس."
+                    }
+                ],
+                quiz: [
+                    {
+                        q: "لماذا يعتبر تنفيذ عملية تحجيم البيانات (Scaling) على كامل قاعدة البيانات قبل تقسيمها (Train-Test Split) خطأً جسيماً؟",
+                        options: ["يسبب مشكلة تسريب البيانات (Data Leakage)", "يؤدي لبطء شديد في التنفيذ", "يتسبب بحدوث خطأ توقف فوري SyntaxError", "لأنه يحذف القيم المفقودة تلقائياً"],
+                        answer: 0,
+                        explain: "التحجيم المسبق يدمج متوسط وانحراف بيانات الاختبار مع بيانات التدريب، مما يؤدي لتسرب معلومات مسبقة للنموذج تمنعه من التقييم العادل والمستقل."
+                    },
+                    {
+                        q: "إذا كانت لدينا فئة تمثل أسماء الدول (الأردن، السعودية، مصر) دون أي ترتيب يذكر، ما هو الترميز (Encoding) الأنسب لها؟",
+                        options: ["One-Hot Encoding", "Label Encoding", "Standard Scaling", "Binning"],
+                        answer: 0,
+                        explain: "بما أن الدول فئات اسمية غير مرتبة، فإن One-Hot Encoding هو الخيار الصحيح لتجنب إيهام الخوارزمية بأن رقماً معيناً أكبر من الآخر له قيمة أو أهمية مفضلة."
+                    }
+                ],
+                labType: "feature_pipeline"
+            }
+        ];
+
+        let activeChapterId = "ch0";
+        let activeTab = "explain";
+        let activeQuizAnswers = {}; // To store selected answer for current chapter quiz
+
+        // Initialization
+        window.onload = function() {
+            renderSidebar();
+            loadChapter(activeChapterId);
+        };
+
+        function renderSidebar() {
+            const nav = document.getElementById('chapters-nav');
+            nav.innerHTML = '';
+            courseData.forEach(ch => {
+                const btn = document.createElement('button');
+                btn.id = `nav-btn-${ch.id}`;
+                btn.className = "nav-item text-right w-full px-4 py-3 rounded-lg text-stone-700 border border-transparent flex items-center justify-between text-sm transition-all hover:bg-stone-100";
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">${ch.icon}</span>
+                        <div class="text-right">
+                            <p class="text-[10px] text-stone-400 font-bold leading-none">${ch.badge}</p>
+                            <p class="font-semibold text-stone-800 mt-1 leading-none">${ch.title}</p>
+                        </div>
+                    </div>
+                    <span class="text-xs text-stone-400">➔</span>
+                `;
+                btn.onclick = () => {
+                    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('nav-active'));
+                    btn.classList.add('nav-active');
+                    loadChapter(ch.id);
+                };
+                nav.appendChild(btn);
+            });
+            // Set first active
+            document.getElementById(`nav-btn-${activeChapterId}`).classList.add('nav-active');
+        }
+
+        function loadChapter(id) {
+            activeChapterId = id;
+            const ch = courseData.find(c => c.id === id);
+            if (!ch) return;
+
+            // Header Elements
+            document.getElementById('current-ch-badge').textContent = ch.badge;
+            document.getElementById('current-ch-title').textContent = ch.title;
+            document.getElementById('current-ch-icon').textContent = ch.icon;
+            document.getElementById('current-ch-intro').textContent = ch.intro;
+
+            // Explanation Tab
+            document.getElementById('explain-content').innerHTML = ch.explain;
+            if (ch.code) {
+                document.getElementById('code-section').classList.remove('hidden');
+                document.getElementById('explain-code').textContent = ch.code;
+            } else {
+                document.getElementById('code-section').classList.add('hidden');
+            }
+
+            // Summary List
+            const summaryList = document.getElementById('explain-summary');
+            summaryList.innerHTML = '';
+            ch.summary.forEach(item => {
+                const li = document.createElement('li');
+                li.className = "bg-stone-50 border border-stone-200/60 rounded-lg p-3 text-sm flex items-start gap-2";
+                li.innerHTML = `<span class="text-teal-600 text-base">✔</span> <div>${item}</div>`;
+                summaryList.appendChild(li);
+            });
+
+            // Exam Prep Points
+            const prepPoints = document.getElementById('prep-points');
+            prepPoints.innerHTML = '';
+            ch.prep.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white border-l-4 border-amber-500 shadow-sm rounded-r-lg p-4 flex flex-col gap-1 border-y border-r border-stone-200";
+                card.innerHTML = `
+                    <h5 class="font-bold text-amber-950 flex items-center gap-1.5 text-sm">
+                        <span>💡</span> ${item.title}
+                    </h5>
+                    <p class="text-xs text-stone-600 mt-1 leading-relaxed">${item.desc}</p>
+                `;
+                prepPoints.appendChild(card);
+            });
+
+            // Quiz reset for this chapter
+            activeQuizAnswers = {};
+            renderQuiz();
+
+            // Setup Lab
+            setupLab(ch.labType);
+
+            // Re-render tab view
+            switchTab(activeTab);
+        }
+
+        function switchTab(tabId) {
+            activeTab = tabId;
+            document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.remove('tab-active'));
+
+            document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+            document.getElementById(`tab-${tabId}`).classList.add('tab-active');
+        }
+
+        function copyCode() {
+            const codeText = document.getElementById('explain-code').innerText;
+            // Native alternative for clipboard inside frames
+            const el = document.createElement('textarea');
+            el.value = codeText;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            // Toast / Visual Indicator
+            const btn = document.querySelector('#code-section button');
+            const originalText = btn.innerText;
+            btn.innerText = "تم النسخ! ✓";
+            btn.classList.add('bg-teal-700', 'text-white');
+            setTimeout(() => {
+                btn.innerText = originalText;
+                btn.classList.remove('bg-teal-700', 'text-white');
+            }, 1500);
+        }
+
+        // --- QUIZ LOGIC ---
+        function renderQuiz() {
+            const ch = courseData.find(c => c.id === activeChapterId);
+            const quizBody = document.getElementById('quiz-body');
+            const progress = document.getElementById('quiz-progress-badge');
+
+            progress.textContent = `متاح: ${ch.quiz.length} أسئلة`;
+            quizBody.innerHTML = '';
+
+            ch.quiz.forEach((qItem, qIdx) => {
+                const card = document.createElement('div');
+                card.className = "bg-white border border-stone-200 rounded-lg p-5 flex flex-col gap-4 shadow-sm";
+                
+                // Question text with box layout for code representation if any
+                const hasCode = qItem.q.includes('\n');
+                let questionHTML = '';
+                if (hasCode) {
+                    const parts = qItem.q.split('\n\n');
+                    questionHTML = `<p class="font-bold text-stone-800 text-sm leading-relaxed">${parts[0]}</p>`;
+                    if (parts[1]) {
+                        questionHTML += `<pre class="code-font text-xs bg-stone-900 text-stone-100 p-4 rounded mt-2 text-left" style="direction: ltr;"><code>${parts[1]}</code></pre>`;
+                    }
+                } else {
+                    questionHTML = `<p class="font-bold text-stone-800 text-sm leading-relaxed">${qItem.q}</p>`;
+                }
+
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = "flex flex-col gap-2 mt-2";
+
+                qItem.options.forEach((opt, optIdx) => {
+                    const optBtn = document.createElement('button');
+                    optBtn.id = `q-${qIdx}-opt-${optIdx}`;
+                    optBtn.className = "text-right w-full p-3 rounded-lg border border-stone-200 text-stone-700 text-xs transition-all hover:bg-stone-50 hover:border-stone-300 flex items-center justify-between";
+                    optBtn.innerHTML = `<span>${opt}</span> <span class="w-4 h-4 rounded-full border border-stone-300 flex items-center justify-center text-[10px]"></span>`;
+                    
+                    optBtn.onclick = () => selectQuizAnswer(qIdx, optIdx);
+                    optionsContainer.appendChild(optBtn);
+                });
+
+                const feedback = document.createElement('div');
+                feedback.id = `q-${qIdx}-feedback`;
+                feedback.className = "hidden rounded-lg p-4 text-xs leading-relaxed";
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-2 border-b pb-3 mb-2">
+                        <span class="w-6 h-6 bg-teal-100 text-teal-800 rounded-full flex items-center justify-center font-bold text-xs">${qIdx+1}</span>
+                        <h5 class="font-bold text-stone-500 text-xs">سؤال الامتحان المحاكي</h5>
+                    </div>
+                `;
+                card.appendChild(optionsContainer);
+                card.querySelector('div').insertAdjacentHTML('afterend', questionHTML);
+                card.appendChild(feedback);
+                quizBody.appendChild(card);
+            });
+        }
+
+        function selectQuizAnswer(qIdx, optIdx) {
+            const ch = courseData.find(c => c.id === activeChapterId);
+            const question = ch.quiz[qIdx];
+            
+            // Check if already answered
+            if (activeQuizAnswers[qIdx] !== undefined) return;
+
+            activeQuizAnswers[qIdx] = optIdx;
+
+            // Highlight all options based on correctness
+            question.options.forEach((_, idx) => {
+                const btn = document.getElementById(`q-${qIdx}-opt-${idx}`);
+                btn.disabled = true; // disable further clicks
+                const indicator = btn.querySelector('span:last-child');
+
+                if (idx === question.answer) {
+                    // Correct Option
+                    btn.classList.add('bg-teal-50', 'border-teal-500', 'text-teal-900');
+                    indicator.className = "w-4 h-4 rounded-full bg-teal-500 text-white flex items-center justify-center text-[10px] font-bold";
+                    indicator.textContent = "✓";
+                } else if (idx === optIdx) {
+                    // Wrong Selected Option
+                    btn.classList.add('bg-red-50', 'border-red-500', 'text-red-900');
+                    indicator.className = "w-4 h-4 rounded-full bg-red-500 text-white flex items-center justify-center text-[10px] font-bold";
+                    indicator.textContent = "✗";
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            // Show feedback
+            const feedback = document.getElementById(`q-${qIdx}-feedback`);
+            feedback.classList.remove('hidden');
+            if (optIdx === question.answer) {
+                feedback.className = "bg-teal-50 border border-teal-200 text-teal-800 rounded-lg p-4 text-xs leading-relaxed mt-3";
+                feedback.innerHTML = `<strong>إجابة صحيحة وممتازة! 🎉</strong><br>${question.explain}`;
+            } else {
+                feedback.className = "bg-red-50 border border-red-200 text-red-800 rounded-lg p-4 text-xs leading-relaxed mt-3";
+                feedback.innerHTML = `<strong>إجابة خاطئة، انتبه! ⚠️</strong><br>الإجابة الصحيحة هي: <strong>${question.options[question.answer]}</strong>.<br>${question.explain}`;
+            }
+        }
+
+
+        // --- INTERACTIVE LABS CONTROLLER ---
+        let currentChart = null;
+
+        function setupLab(type) {
+            const container = document.getElementById('lab-workspace');
+            container.innerHTML = '';
+
+            // Clean up any old chart instance
+            if (currentChart) {
+                currentChart.destroy();
+                currentChart = null;
+            }
+
+            switch(type) {
+                case "python_basics":
+                    renderPythonBasicsLab(container);
+                    break;
+                case "data_structures":
+                    renderDataStructuresLab(container);
+                    break;
+                case "files_exceptions":
+                    renderFilesExceptionsLab(container);
+                    break;
+                case "matplotlib_customizer":
+                    renderMatplotlibLab(container);
+                    break;
+                case "numpy_view":
+                    renderNumPyLab(container);
+                    break;
+                case "pandas_cleaner":
+                    renderPandasLab(container);
+                    break;
+                case "sklearn_metrics":
+                    renderSklearnLab(container);
+                    break;
+                case "feature_pipeline":
+                    renderFeaturePipelineLab(container);
+                    break;
+                default:
+                    container.innerHTML = `<p class="text-stone-500 text-sm text-center">لا يتطلب هذا الفصل معملًا تفاعليًا إضافيًا.</p>`;
+            }
+        }
+
+        // 1. Python Basics Lab
+        function renderPythonBasicsLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">محاكي جمل التحكم التكراري والدوال 🐍</h5>
+                        <p class="text-xs text-stone-500 mt-1">اضبط قيمة المتغير وشاهد كيف سيتصرف منطق الكود والـ Indentation في بايثون.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <label class="text-xs font-bold text-stone-700">قيمة المتغير (Score):</label>
+                            <input type="number" id="basics-score" value="85" class="p-2 border border-stone-300 rounded text-sm w-full">
+                            
+                            <label class="text-xs font-bold text-stone-700">حدود حلقة التكرار (range):</label>
+                            <select id="basics-range" class="p-2 border border-stone-300 rounded text-sm w-full">
+                                <option value="3">range(3)</option>
+                                <option value="5">range(5)</option>
+                                <option value="8">range(8)</option>
+                            </select>
+
+                            <button onclick="runBasicsSimulation()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold p-2 rounded text-xs transition-all mt-2">تشغيل المحاكاة 🚀</button>
+                        </div>
+                        <div class="bg-stone-900 text-stone-100 p-4 rounded-lg flex flex-col gap-2">
+                            <span class="text-xs font-bold text-stone-400">مخرجات الطرفية المتوقعة:</span>
+                            <pre class="code-font text-xs text-left text-teal-400 whitespace-pre-wrap leading-relaxed" style="direction: ltr;" id="basics-terminal">اضغط على زر التشغيل لرؤية المخرجات...</pre>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runBasicsSimulation() {
+            const score = parseInt(document.getElementById('basics-score').value) || 0;
+            const rVal = parseInt(document.getElementById('basics-range').value);
+            const term = document.getElementById('basics-terminal');
+
+            let out = `>>> Running Basics_Simulation.py\n\n`;
+            
+            // Score check simulating if-elif-else
+            out += `# 1. Checking If-Elif-Else with score = ${score}\n`;
+            if (score >= 90) {
+                out += `Output: "Grade: A"\n`;
+            } else if (score >= 80) {
+                out += `Output: "Grade: B"  <- matched score >= 80\n`;
+            } else if (score >= 50) {
+                out += `Output: "Grade: Pass"\n`;
+            } else {
+                out += `Output: "Grade: Fail"\n`;
+            }
+
+            // Loop simulation
+            out += `\n# 2. Iterating for i in range(${rVal})\n`;
+            out += `Output:\n`;
+            for(let i=0; i<rVal; i++) {
+                out += `  Iteration ${i}: Processed item ${i*10}\n`;
+            }
+
+            term.textContent = out;
+        }
+
+        // 2. Data Structures Lab (Visual Mutability Simulator)
+        function renderDataStructuresLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">مختبر المتغيرات وهياكل البيانات التفاعلي 🗂️</h5>
+                        <p class="text-xs text-stone-500 mt-1">تفاعل واختبر الفرق الجوهري الذي يتكرر بالامتحانات بين القائمة (Mutable) والصف (Immutable).</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Left Panel: Lists (Mutable) -->
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <span class="bg-teal-50 text-teal-800 px-2 py-1 rounded text-xs font-bold w-fit">القائمة: List [Mutable]</span>
+                            <div class="flex items-center gap-2 bg-stone-100 p-2 rounded justify-center">
+                                <span class="text-xs text-stone-500">القائمة الحالية:</span>
+                                <span class="code-font text-sm font-bold text-teal-700" id="lst-val">[10, 20, 30]</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="number" id="lst-idx" placeholder="المؤشر (0-2)" class="p-2 border border-stone-300 rounded text-xs w-1/2">
+                                <input type="number" id="lst-new-val" placeholder="القيمة الجديدة" class="p-2 border border-stone-300 rounded text-xs w-1/2">
+                            </div>
+                            <button onclick="modifyList()" class="bg-teal-700 hover:bg-teal-800 text-white p-2 rounded text-xs transition-all">تعديل القيمة (lst[idx] = val)</button>
+                            <div id="lst-feedback" class="text-xs text-stone-600 mt-1 bg-stone-50 p-2 rounded min-h-[32px] flex items-center">القائمة تسمح بالتعديل المباشر على عناصرها بحرية تامة.</div>
+                        </div>
+
+                        <!-- Right Panel: Tuples (Immutable) -->
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <span class="bg-amber-50 text-amber-800 px-2 py-1 rounded text-xs font-bold w-fit">الصف: Tuple (Immutable)</span>
+                            <div class="flex items-center gap-2 bg-stone-100 p-2 rounded justify-center">
+                                <span class="text-xs text-stone-500">الـ Tuple الحالي:</span>
+                                <span class="code-font text-sm font-bold text-amber-700" id="tup-val">(10, 20, 30)</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="number" id="tup-idx" placeholder="المؤشر (0-2)" class="p-2 border border-stone-300 rounded text-xs w-1/2">
+                                <input type="number" id="tup-new-val" placeholder="القيمة الجديدة" class="p-2 border border-stone-300 rounded text-xs w-1/2">
+                            </div>
+                            <button onclick="modifyTuple()" class="bg-amber-600 hover:bg-amber-700 text-white p-2 rounded text-xs transition-all">محاولة التعديل (tup[idx] = val)</button>
+                            <div id="tup-feedback" class="text-xs text-stone-600 mt-1 bg-stone-50 p-2 rounded min-h-[32px] flex items-center">الصف محمي وغير قابل للتعديل نهائياً. اضغط لتشاهد كيف سيتصرف بايثون!</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        let demoList = [10, 20, 30];
+        function modifyList() {
+            const idx = parseInt(document.getElementById('lst-idx').value);
+            const val = parseInt(document.getElementById('lst-new-val').value);
+            const feedback = document.getElementById('lst-feedback');
+
+            if (isNaN(idx) || isNaN(val) || idx < 0 || idx > 2) {
+                feedback.innerHTML = `<span class="text-red-500 font-bold">⚠️ يرجى إدخال مؤشر صحيح بين 0 و 2 مع قيمة رقمية!</span>`;
+                return;
+            }
+
+            demoList[idx] = val;
+            document.getElementById('lst-val').textContent = JSON.stringify(demoList);
+            feedback.innerHTML = `<span class="text-teal-600 font-bold">نجح التعديل! ✓</span> تم تحديث العنصر في المؤشر ${idx} بنجاح لأن القوائم Mutable.`;
+        }
+
+        function modifyTuple() {
+            const idx = parseInt(document.getElementById('tup-idx').value);
+            const val = parseInt(document.getElementById('tup-new-val').value);
+            const feedback = document.getElementById('tup-feedback');
+
+            if (isNaN(idx) || isNaN(val) || idx < 0 || idx > 2) {
+                feedback.innerHTML = `<span class="text-red-500 font-bold">⚠️ يرجى إدخال مؤشر صحيح بين 0 و 2 أولاً!</span>`;
+                return;
+            }
+
+            // Simulate traceback error
+            feedback.innerHTML = `
+                <div class="text-red-600 code-font text-[10px] leading-tight text-left w-full" style="direction: ltr;">
+                    Traceback (most recent call last):<br>
+                    &nbsp;&nbsp;File "main.py", line 4, in &lt;module&gt;<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;tup[${idx}] = ${val}<br>
+                    <strong>TypeError: 'tuple' object does not support item assignment</strong>
+                </div>
+            `;
+        }
+
+        // 3. Files & Exceptions Lab
+        function renderFilesExceptionsLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">محاكي معالجة الأخطاء التشغيلية 💾</h5>
+                        <p class="text-xs text-stone-500 mt-1">تتبع مسار التنفيذ لكتلة <code>try - except - else - finally</code> بناءً على نوع المدخلات.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <label class="text-xs font-bold text-stone-700">تسمية الملف المراد فتحه:</label>
+                            <select id="fe-filename" class="p-2 border border-stone-300 rounded text-sm w-full">
+                                <option value="correct">grades.txt (ملف متواجد ويحتوي أرقام)</option>
+                                <option value="missing">notes.txt (ملف غير متواجد بالذاكرة)</option>
+                                <option value="corrupt">data.txt (ملف متواجد ولكن يحتوي نصوص وتالف)</option>
+                            </select>
+                            <button onclick="runFileExceptionSimulation()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold p-2 rounded text-xs transition-all mt-2">تشغيل المحاكاة وتتبع الكود 🚀</button>
+                        </div>
+                        <div class="bg-stone-900 text-stone-100 p-4 rounded-lg flex flex-col gap-3">
+                            <span class="text-xs font-bold text-stone-400">تتبع خطوات المعالجة بالبايثون:</span>
+                            <div id="fe-steps" class="flex flex-col gap-1.5 text-xs">
+                                <p class="text-stone-500">• بانتظار تشغيل المحاكاة...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function runFileExceptionSimulation() {
+            const filename = document.getElementById('fe-filename').value;
+            const steps = document.getElementById('fe-steps');
+            steps.innerHTML = '';
+
+            addStep(steps, "🚀 بدء تنفيذ كتلة 'try' ...", "text-teal-400 font-bold");
+            addStep(steps, "محاولة فتح ملف وقراءة البيانات...", "text-stone-300");
+
+            setTimeout(() => {
+                if (filename === "correct") {
+                    addStep(steps, "✔ تم العثور على الملف وقراءة محتوياته بنجاح.", "text-teal-400");
+                    addStep(steps, "✔ تحويل البيانات إلى أرقام صحيحة بنجاح.", "text-teal-400");
+                    addStep(steps, "➡️ تجاوز كتل 'except' لعدم حدوث أي خطأ.", "text-stone-400");
+                    addStep(steps, "➡️ تشغيل كتلة 'else' بنجاح (لا توجد استثناءات)...", "text-blue-400 font-bold");
+                } else if (filename === "missing") {
+                    addStep(steps, "❌ خطأ: الملف غير موجود بالذاكرة!", "text-red-400 font-bold");
+                    addStep(steps, "🚨 الانتقال فوراً لكتلة المعالجة 'except FileNotFoundError':", "text-amber-400");
+                    addStep(steps, "💬 طباعة رسالة للمستخدم: 'لم يتم العثور على الملف المطلوب!'", "text-stone-300");
+                    addStep(steps, "➡️ تخطي كتلة 'else' بسبب حدوث استثناء.", "text-stone-500");
+                } else if (filename === "corrupt") {
+                    addStep(steps, "✔ تم فتح الملف بنجاح ولكن...", "text-stone-300");
+                    addStep(steps, "❌ خطأ: الملف يحتوي على أحرف نصية ولا يمكن تحويلها لـ int!", "text-red-400 font-bold");
+                    addStep(steps, "🚨 الانتقال فوراً لكتلة المعالجة 'except ValueError':", "text-amber-400");
+                    addStep(steps, "💬 طباعة رسالة: 'الملف تالف أو يحتوي صيغة غير رقمية!'", "text-stone-300");
+                    addStep(steps, "➡️ تخطي كتلة 'else' بسبب حدوث استثناء.", "text-stone-500");
+                }
+
+                setTimeout(() => {
+                    addStep(steps, "🔄 تشغيل كتلة 'finally' الإجبارية (تنظيف الذاكرة وإغلاق الملف)...", "text-amber-500 font-bold");
+                    addStep(steps, "🏁 انتهاء تنفيذ المعالجة بنجاح دون انهيار البرنامج.", "text-teal-400 font-bold");
+                }, 400);
+
+            }, 400);
+        }
+
+        function addStep(container, text, className) {
+            const p = document.createElement('p');
+            p.className = `${className} leading-relaxed`;
+            p.innerHTML = text;
+            container.appendChild(p);
+        }
+
+        // 4. Matplotlib Customizer Lab
+        function renderMatplotlibLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">مستكشف رسومات Matplotlib التفاعلي 📊</h5>
+                        <p class="text-xs text-stone-500 mt-1">غيّر معاملات الرسم التوضيحية وشاهد كيف ينعكس الكود ومخرجاته فورياً.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <label class="text-xs font-bold text-stone-700">نوع المخطط البياني:</label>
+                            <select id="plt-type" onchange="updateMatplotlibVisual()" class="p-2 border border-stone-300 rounded text-xs w-full">
+                                <option value="line">Line Plot (مخطط خطي)</option>
+                                <option value="bar">Bar Chart (أعمدة بيانية)</option>
+                            </select>
+
+                            <label class="text-xs font-bold text-stone-700">اللون الأساسي للرسم:</label>
+                            <select id="plt-color" onchange="updateMatplotlibVisual()" class="p-2 border border-stone-300 rounded text-xs w-full">
+                                <option value="rgba(13, 148, 136, 0.7)">Teal (أخضر تركواز)</option>
+                                <option value="rgba(245, 158, 11, 0.7)">Amber (أصفر ذهبي)</option>
+                                <option value="rgba(220, 38, 38, 0.7)">Red (أحمر)</option>
+                            </select>
+
+                            <div class="bg-stone-900 text-stone-300 p-3 rounded text-[10px] code-font leading-relaxed mt-2" style="direction: ltr;" id="plt-code-feedback">
+                                # Dynamic Code Output
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-center">
+                            <div class="chart-container">
+                                <canvas id="plt-canvas"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            setTimeout(updateMatplotlibVisual, 100);
+        }
+
+        function updateMatplotlibVisual() {
+            const type = document.getElementById('plt-type').value;
+            const color = document.getElementById('plt-color').value;
+            const codeBox = document.getElementById('plt-code-feedback');
+            const canvas = document.getElementById('plt-canvas');
+
+            // Update simulated code
+            let strokeColor = color.replace('0.7', '1');
+            let colorShort = strokeColor.includes('148') ? 'teal' : strokeColor.includes('158') ? 'amber' : 'red';
+            
+            if (type === "line") {
+                codeBox.innerHTML = `import matplotlib.pyplot as plt<br>plt.plot(x, y, color='${colorShort}', linestyle='--')<br>plt.title("Growth Analysis")<br>plt.show()`;
+            } else {
+                codeBox.innerHTML = `import matplotlib.pyplot as plt<br>plt.bar(x, y, color='${colorShort}')<br>plt.title("Performance Summary")<br>plt.show()`;
+            }
+
+            // Redraw Chart
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            const ctx = canvas.getContext('2d');
+            currentChart = new Chart(ctx, {
+                type: type === 'line' ? 'line' : 'bar',
+                data: {
+                    labels: ['سنة 1', 'سنة 2', 'سنة 3', 'سنة 4'],
+                    datasets: [{
+                        label: 'معدل الأداء المالي',
+                        data: [15, 30, 25, 45],
+                        backgroundColor: color,
+                        borderColor: strokeColor,
+                        borderWidth: 2,
+                        fill: false,
+                        borderDash: type === 'line' ? [5, 5] : []
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        title: { display: true, text: 'مخرجات مكتبة Matplotlib التفاعلية', font: { family: 'Cairo', size: 14 } }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // 5. NumPy Lab (View vs Copy)
+        function renderNumPyLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">محاكي الـ View مقابل الـ Copy في NumPy 🧮</h5>
+                        <p class="text-xs text-stone-500 mt-1">تعديل شريحة Slicing في NumPy يعدل المصفوفة الأصلية فورياً لأنها View وليست Copy. اختبر ذلك بنفسك!</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                            <span class="text-xs font-bold text-stone-700">خطوة 1: حدد نوع أخذ الشريحة (Slicing Method):</span>
+                            <div class="flex gap-2">
+                                <button onclick="selectSliceType('view')" id="btn-np-view" class="flex-1 p-2 rounded text-xs font-bold border border-teal-600 bg-teal-50 text-teal-800 transition-all">View (الشريحة العادية: s = arr[1:4])</button>
+                                <button onclick="selectSliceType('copy')" id="btn-np-copy" class="flex-1 p-2 rounded text-xs font-bold border border-stone-200 text-stone-700 transition-all">Copy (نسخة مستقلة: s = arr[1:4].copy())</button>
+                            </div>
+
+                            <span class="text-xs font-bold text-stone-700 mt-2">خطوة 2: عدل قيمة العنصر الأول في الشريحة (s[0]):</span>
+                            <div class="flex gap-2">
+                                <input type="number" id="np-mod-val" value="99" class="p-2 border border-stone-300 rounded text-xs w-2/3">
+                                <button onclick="runNumPySimulation()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold p-2 rounded text-xs transition-all w-1/3">تعديل الشريحة 🚀</button>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3 justify-center">
+                            <div>
+                                <span class="text-xs font-bold text-stone-500">المصفوفة الأصلية (arr):</span>
+                                <div class="flex gap-1 mt-1 justify-center" id="np-orig-cells">
+                                    <!-- Elements -->
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <span class="text-xs font-bold text-stone-500">الشريحة المأخوذة (s):</span>
+                                <div class="flex gap-1 mt-1 justify-center" id="np-slice-cells">
+                                    <!-- Slice elements -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            resetNumPyArrays();
+        }
+
+        let sliceType = 'view';
+        let origArray = [10, 20, 30, 40, 50];
+        let sliceArray = [20, 30, 40];
+
+        function selectSliceType(type) {
+            sliceType = type;
+            document.getElementById('btn-np-view').className = type === 'view' ? 'flex-1 p-2 rounded text-xs font-bold border border-teal-600 bg-teal-50 text-teal-800' : 'flex-1 p-2 rounded text-xs font-bold border border-stone-200 text-stone-700';
+            document.getElementById('btn-np-copy').className = type === 'copy' ? 'flex-1 p-2 rounded text-xs font-bold border border-teal-600 bg-teal-50 text-teal-800' : 'flex-1 p-2 rounded text-xs font-bold border border-stone-200 text-stone-700';
+            resetNumPyArrays();
+        }
+
+        function resetNumPyArrays() {
+            origArray = [10, 20, 30, 40, 50];
+            sliceArray = [20, 30, 40];
+            updateNumPyDOM();
+        }
+
+        function updateNumPyDOM() {
+            const origContainer = document.getElementById('np-orig-cells');
+            const sliceContainer = document.getElementById('np-slice-cells');
+
+            origContainer.innerHTML = '';
+            sliceContainer.innerHTML = '';
+
+            origArray.forEach((val, idx) => {
+                const cell = document.createElement('div');
+                // highlight slice range (indices 1 to 3) in original
+                const isSliced = idx >= 1 && idx <= 3;
+                cell.className = `w-10 h-10 border flex items-center justify-center font-bold text-xs rounded code-font shadow-sm ${isSliced ? 'bg-teal-50 border-teal-500 text-teal-900' : 'bg-stone-50 border-stone-200 text-stone-500'}`;
+                cell.textContent = val;
+                origContainer.appendChild(cell);
+            });
+
+            sliceArray.forEach((val, idx) => {
+                const cell = document.createElement('div');
+                cell.className = `w-10 h-10 border border-teal-500 bg-teal-100 text-teal-900 flex items-center justify-center font-bold text-xs rounded code-font shadow-sm`;
+                cell.textContent = val;
+                sliceContainer.appendChild(cell);
+            });
+        }
+
+        function runNumPySimulation() {
+            const newVal = parseInt(document.getElementById('np-mod-val').value) || 0;
+            
+            // modify slice element s[0]
+            sliceArray[0] = newVal;
+
+            if (sliceType === 'view') {
+                // Modifying slice modifies original array element at index 1
+                origArray[1] = newVal;
+            } 
+            // if 'copy', original is unaffected.
+
+            updateNumPyDOM();
+        }
+
+        // 6. Pandas NaN Cleaner Lab
+        function renderPandasLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">منظف ومصفي جداول Pandas التفاعلي 🐼</h5>
+                        <p class="text-xs text-stone-500 mt-1">اضغط على دوال التنظيف وشاهد كيف تؤثر التغييرات على محاذاة البيانات والجدول حياً.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-2">
+                            <span class="text-xs font-bold text-stone-700">اختر دالة المعالجة المطبقة:</span>
+                            <button onclick="runPandasClean('original')" class="text-right p-2 rounded text-xs border border-stone-200 text-stone-700 hover:bg-stone-50">إعادة تعيين للجدول الأصلي</button>
+                            <button onclick="runPandasClean('dropna_rows')" class="text-right p-2 rounded text-xs bg-teal-50 border border-teal-500 text-teal-900 font-bold">dropna(axis=0)  (حذف الصفوف المحتوية على NaN)</button>
+                            <button onclick="runPandasClean('dropna_cols')" class="text-right p-2 rounded text-xs bg-teal-50 border border-teal-500 text-teal-900 font-bold">dropna(axis=1)  (حذف الأعمدة المحتوية على NaN)</button>
+                            <button onclick="runPandasClean('fillna')" class="text-right p-2 rounded text-xs bg-amber-50 border border-amber-500 text-amber-950 font-bold">fillna(df.mean()) (تعويض NaN بالمتوسط الحسابي)</button>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col justify-center overflow-x-auto">
+                            <table class="w-full border-collapse text-right text-xs">
+                                <thead>
+                                    <tr class="bg-stone-100 text-stone-600 border-b border-stone-200" id="pd-table-head">
+                                        <!-- Table headers -->
+                                    </tr>
+                                </thead>
+                                <tbody id="pd-table-body">
+                                    <!-- Table body -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            runPandasClean('original');
+        }
+
+        const pandasOrigData = [
+            { name: "Amy", age: 32, salary: 50000 },
+            { name: "Bob", age: null, salary: 60000 },
+            { name: "Chris", age: 28, salary: null },
+            { name: "David", age: 42, salary: 75000 }
+        ];
+
+        function runPandasClean(action) {
+            const head = document.getElementById('pd-table-head');
+            const body = document.getElementById('pd-table-body');
+            head.innerHTML = '';
+            body.innerHTML = '';
+
+            let columns = ['Name', 'Age', 'Salary'];
+            let data = JSON.parse(JSON.stringify(pandasOrigData)); // deep clone
+
+            if (action === 'dropna_rows') {
+                // Drop rows with null values
+                data = data.filter(row => row.age !== null && row.salary !== null);
+            } else if (action === 'dropna_cols') {
+                // Drop Age and Salary columns as they contain nulls
+                columns = ['Name'];
+            } else if (action === 'fillna') {
+                // Fill nulls with mean
+                // Mean Age: (32+28+42)/3 = 34
+                // Mean Salary: (50000+60000+75000)/3 = 61666
+                data.forEach(row => {
+                    if (row.age === null) row.age = 34;
+                    if (row.salary === null) row.salary = 61666;
+                });
+            }
+
+            // Render headers
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.className = "p-2 border border-stone-200";
+                th.textContent = col;
+                head.appendChild(th);
+            });
+
+            // Render rows
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-stone-100 hover:bg-stone-50";
+
+                columns.forEach(col => {
+                    const td = document.createElement('td');
+                    td.className = "p-2 border border-stone-200 code-font";
+                    const key = col.toLowerCase();
+                    const val = row[key];
+
+                    if (val === null) {
+                        td.innerHTML = `<span class="bg-red-100 text-red-800 px-1 py-0.5 rounded font-bold">NaN</span>`;
+                    } else if (action === 'fillna' && (val === 34 || val === 61666)) {
+                        td.innerHTML = `<span class="text-amber-700 font-bold">${val}</span>`;
+                    } else {
+                        td.textContent = val;
+                    }
+                    tr.appendChild(td);
+                });
+                body.appendChild(tr);
+            });
+        }
+
+        // 7. Scikit-learn (Evaluation Metrics Calculator)
+        function renderSklearnLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">حاسبة مقاييس مصفوفة الارتباك التفاعلية 🤖</h5>
+                        <p class="text-xs text-stone-500 mt-1">أدخل معايير التوقع وشاهد كيف تُحسب الدقة والاستدعاء والتحديد بالخطوات الرياضية المتبعة.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-2.5">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10px] font-bold text-stone-500">True Positives (TP):</label>
+                                    <input type="number" id="sk-tp" value="80" oninput="calculateMLMetrics()" class="p-1.5 border border-stone-300 rounded text-xs w-full">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-stone-500">False Positives (FP):</label>
+                                    <input type="number" id="sk-fp" value="10" oninput="calculateMLMetrics()" class="p-1.5 border border-stone-300 rounded text-xs w-full">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-stone-500">False Negatives (FN):</label>
+                                    <input type="number" id="sk-fn" value="15" oninput="calculateMLMetrics()" class="p-1.5 border border-stone-300 rounded text-xs w-full">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-stone-500">True Negatives (TN):</label>
+                                    <input type="number" id="sk-tn" value="110" oninput="calculateMLMetrics()" class="p-1.5 border border-stone-300 rounded text-xs w-full">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-2.5 justify-center">
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-xs text-stone-600 font-bold">التحديد (Precision):</span>
+                                <span class="text-sm font-bold text-teal-700 code-font" id="m-precision">0.0%</span>
+                            </div>
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <span class="text-xs text-stone-600 font-bold">الاستدعاء (Recall):</span>
+                                <span class="text-sm font-bold text-teal-700 code-font" id="m-recall">0.0%</span>
+                            </div>
+                            <div class="flex justify-between items-center pb-2">
+                                <span class="text-xs text-stone-600 font-bold">الدقة الإجمالية (Accuracy):</span>
+                                <span class="text-sm font-bold text-teal-700 code-font" id="m-accuracy">0.0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-stone-950 text-stone-200 p-4 rounded-lg leading-relaxed text-xs">
+                        <span class="text-stone-400 font-bold">توضيح الخطوات الحسابية بالتفصيل للامتحان:</span>
+                        <div id="sk-math-steps" class="flex flex-col gap-1.5 mt-2 code-font text-[11px]" style="direction: ltr;">
+                            <!-- math steps -->
+                        </div>
+                    </div>
+                </div>
+            `;
+            calculateMLMetrics();
+        }
+
+        function calculateMLMetrics() {
+            const tp = parseInt(document.getElementById('sk-tp').value) || 0;
+            const fp = parseInt(document.getElementById('sk-fp').value) || 0;
+            const fn = parseInt(document.getElementById('sk-fn').value) || 0;
+            const tn = parseInt(document.getElementById('sk-tn').value) || 0;
+
+            const precision = tp / (tp + fp) || 0;
+            const recall = tp / (tp + fn) || 0;
+            const accuracy = (tp + tn) / (tp + tn + fp + fn) || 0;
+
+            document.getElementById('m-precision').textContent = (precision * 100).toFixed(1) + '%';
+            document.getElementById('m-recall').textContent = (recall * 100).toFixed(1) + '%';
+            document.getElementById('m-accuracy').textContent = (accuracy * 100).toFixed(1) + '%';
+
+            // render steps
+            const mathSteps = document.getElementById('sk-math-steps');
+            mathSteps.innerHTML = `
+                <div>1. Precision = TP / (TP + FP) = ${tp} / (${tp} + ${fp}) = ${tp} / ${tp+fp} = ${(precision).toFixed(4)} (${(precision*100).toFixed(1)}%)</div>
+                <div>2. Recall = TP / (TP + FN) = ${tp} / (${tp} + ${fn}) = ${tp} / ${tp+fn} = ${(recall).toFixed(4)} (${(recall*100).toFixed(1)}%)</div>
+                <div>3. Accuracy = (TP + TN) / Total = (${tp} + ${tn}) / ${tp+tn+fp+fn} = ${tp+tn} / ${tp+tn+fp+fn} = ${(accuracy).toFixed(4)} (${(accuracy*100).toFixed(1)}%)</div>
+            `;
+        }
+
+        // 8. Feature Engineering Lab
+        function renderFeaturePipelineLab(container) {
+            container.innerHTML = `
+                <div class="flex flex-col gap-4">
+                    <div class="text-right">
+                        <h5 class="font-bold text-stone-800 text-sm">ترتيب خط الإنتاج التفاعلي (Feature Engineering Pipeline) ⚙️</h5>
+                        <p class="text-xs text-stone-500 mt-1">لتجنب تسريب البيانات (Data Leakage) الكارثي بالامتحان، اختبر ورتب الخطوات بالترتيب الهندسي الصحيح.</p>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-lg border border-stone-200 flex flex-col gap-3">
+                        <span class="text-xs font-bold text-stone-700">رتب خط الإنتاج التراكمي بالنقر على الخطوات بالترتيب الصحيح:</span>
+                        
+                        <div class="flex flex-wrap gap-2 justify-center" id="pipe-options">
+                            <!-- Option buttons -->
+                        </div>
+
+                        <div class="mt-4 p-4 bg-stone-50 border border-stone-200 rounded flex flex-col gap-2 min-h-[120px]">
+                            <span class="text-xs font-bold text-stone-500">الترتيب الحالي لخط الإنتاج الخاص بك:</span>
+                            <div class="flex flex-wrap items-center gap-2" id="pipe-result">
+                                <!-- selected elements -->
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="checkPipelineOrder()" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-bold p-2 rounded text-xs transition-all">التحقق من صحة الترتيب 🔍</button>
+                            <button onclick="resetPipeline()" class="p-2 border border-stone-300 rounded text-xs hover:bg-stone-50">إعادة تعيين 🔄</button>
+                        </div>
+                        
+                        <div id="pipe-feedback" class="text-xs leading-relaxed"></div>
+                    </div>
+                </div>
+            `;
+            resetPipeline();
+        }
+
+        const pipeSteps = [
+            { id: "load", label: "1. تحميل البيانات وتنقيتها" },
+            { id: "split", label: "2. تقسيم البيانات (Train-Test Split)" },
+            { id: "encode", label: "3. ترميز الفئات (Encoding)" },
+            { id: "scale", label: "4. تحجيم الميزات (Scaling)" },
+            { id: "pca", label: "5. تقليص الأبعاد (PCA)" }
+        ];
+
+        let selectedPipe = [];
+
+        function resetPipeline() {
+            selectedPipe = [];
+            document.getElementById('pipe-feedback').innerHTML = '';
+            document.getElementById('pipe-feedback').className = 'text-xs leading-relaxed';
+            renderPipeOptions();
+            renderPipeResult();
+        }
+
+        function renderPipeOptions() {
+            const container = document.getElementById('pipe-options');
+            container.innerHTML = '';
+            
+            pipeSteps.forEach(step => {
+                if (selectedPipe.includes(step.id)) return; // skip if selected
+                const btn = document.createElement('button');
+                btn.className = "bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 px-3 py-1.5 rounded text-xs font-semibold transition-all";
+                btn.textContent = step.label;
+                btn.onclick = () => {
+                    selectedPipe.push(step.id);
+                    renderPipeOptions();
+                    renderPipeResult();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderPipeResult() {
+            const container = document.getElementById('pipe-result');
+            container.innerHTML = '';
+
+            if (selectedPipe.length === 0) {
+                container.innerHTML = `<span class="text-stone-400 text-xs italic">انقر على الخطوات في الأعلى لبناء خط الإنتاج...</span>`;
+                return;
+            }
+
+            selectedPipe.forEach((stepId, idx) => {
+                const step = pipeSteps.find(s => s.id === stepId);
+                const item = document.createElement('div');
+                item.className = "bg-teal-50 border border-teal-500 text-teal-900 px-3 py-1.5 rounded text-xs font-bold flex items-center gap-1 shadow-sm";
+                item.textContent = step.label;
+                
+                container.appendChild(item);
+
+                if (idx < selectedPipe.length - 1) {
+                    const arrow = document.createElement('span');
+                    arrow.className = "text-stone-400 font-bold";
+                    arrow.textContent = "➔";
+                    container.appendChild(arrow);
+                }
+            });
+        }
+
+        function checkPipelineOrder() {
+            const feedback = document.getElementById('pipe-feedback');
+            
+            if (selectedPipe.length < 5) {
+                feedback.className = "text-xs font-bold text-amber-700 mt-2 bg-amber-50 p-3 rounded border border-amber-200";
+                feedback.innerHTML = "⚠️ يرجى تصفيف واختيار كافة خطوات المعالجة الخمسة أولاً لتقييمها!";
+                return;
+            }
+
+            // Correct Golden Rule order: load -> split -> encode -> scale -> pca
+            const isCorrect = selectedPipe[0] === "load" && 
+                              selectedPipe[1] === "split" && 
+                              selectedPipe[2] === "encode" && 
+                              selectedPipe[3] === "scale" && 
+                              selectedPipe[4] === "pca";
+
+            if (isCorrect) {
+                feedback.className = "text-xs font-bold text-teal-800 mt-2 bg-teal-50 p-3 rounded border border-teal-200";
+                feedback.innerHTML = "<strong>أحسنت! ترتيب ذهبي صحيح بنسبة 100% ✓ 🏆</strong><br>لقد قمت بتقسيم البيانات (Split) قبل البدء بعملية التحجيم (Scaling)، مما يضمن عدم تسرب معلومات ميزان الاختبار إلى نموذج التدريب (No Data Leakage).";
+            } else {
+                // Check if split is after scaling
+                const splitIndex = selectedPipe.indexOf("split");
+                const scaleIndex = selectedPipe.indexOf("scale");
+
+                if (scaleIndex < splitIndex) {
+                    feedback.className = "text-xs font-bold text-red-800 mt-2 bg-red-50 p-3 rounded border border-red-200";
+                    feedback.innerHTML = "<strong>تنبيه خطير جداً! ترتيب خاطئ ❌</strong><br>لقد قمت بالتحجيم (Scaling) قبل عمل تقسيم البيانات (Split). هذا يؤدي لتسريب البيانات (Data Leakage) وسيخصم منك درجات في الامتحان. أعد الترتيب وتذكر دائماً: التقسيم قبل التحجيم!";
+                } else {
+                    feedback.className = "text-xs font-bold text-red-800 mt-2 bg-red-50 p-3 rounded border border-red-200";
+                    feedback.innerHTML = "<strong>ترتيب غير مثالي ❌</strong><br>على الرغم من حماية الكود من تسريب البيانات، إلا أن التدفق العملي يتطلب إتمام الترميز (Encoding) وتجهيز ميزات الفئات قبل التحجيم وتقليص الأبعاد الأخير (PCA). حاول مرة أخرى!";
+                }
+            }
+        }
+    </script>
+</body>
+</html>
